@@ -6,7 +6,7 @@ import os
 from pathlib import Path
 
 from .checks import run_checks
-from .cube import format_cube, parse_cube
+from .cube import fix_comma_decimals, format_cube, parse_cube
 from .model import Issue, Lut, LutError
 from .threedl import format_3dl, parse_3dl
 
@@ -107,3 +107,17 @@ def write_text(text: str, path: Path, force: bool) -> None:
         raise LutError(f"Could not write {path}: {e.strerror or e}.") from None
     finally:
         temp.unlink(missing_ok=True)
+
+
+def fix_commas(source: str | Path, target: str | Path, force: bool = False) -> int:
+    """Copy a .cube file, changing commas used as decimal points. Returns the row count."""
+    source, target = Path(source), Path(target)
+    for path in (source, target):
+        if path.suffix.lower() != ".cube":
+            raise LutError(f"{path.name}: fix only works on .cube files.")
+    text = _read_text(source)
+    if text is None:
+        raise LutError(f"{source.name} is not a text file, so it cannot be fixed.")
+    fixed_text, count = fix_comma_decimals(text)
+    write_text(fixed_text, target, force)
+    return count

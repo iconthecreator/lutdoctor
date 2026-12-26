@@ -10,7 +10,7 @@ from pathlib import Path
 
 from . import __version__
 from .convert import convert
-from .files import FORMATS, check
+from .files import FORMATS, check, fix_commas
 from .model import LutError
 
 OK, PROBLEMS, COULD_NOT_RUN = 0, 1, 2
@@ -47,6 +47,15 @@ def _parser() -> argparse.ArgumentParser:
     v.add_argument("--bake", action="store_true",
                    help="combine a 1D shaper and 3D LUT into one plain 3D LUT")
     v.add_argument("--force", action="store_true",
+                   help="replace the output file if it already exists")
+
+    f = commands.add_parser(
+        "fix", help="repair commas used as decimal points in a .cube file",
+        description="Write a copy of a .cube file with 0,5 changed to 0.5 in colour "
+        "rows. Titles and comments are left alone. The input file is never changed.")
+    f.add_argument("input", help="the .cube file to read")
+    f.add_argument("output", help="the corrected .cube file to create")
+    f.add_argument("--force", action="store_true",
                    help="replace the output file if it already exists")
     return parser
 
@@ -117,10 +126,17 @@ def _convert(args: argparse.Namespace) -> int:
     return OK
 
 
+def _fix(args: argparse.Namespace) -> int:
+    count = fix_commas(args.input, args.output, force=args.force)
+    print(f"Saved {args.output}: fixed {count} row{'' if count == 1 else 's'}.")
+    return OK
+
+
 def main(argv: list[str] | None = None) -> int:
     args = _parser().parse_args(argv)
     try:
-        return _check(args) if args.command == "check" else _convert(args)
+        run = {"check": _check, "convert": _convert, "fix": _fix}[args.command]
+        return run(args)
     except LutError as e:
         print(f"lutdoctor: {e}", file=sys.stderr)
         return COULD_NOT_RUN

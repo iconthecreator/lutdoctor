@@ -35,6 +35,17 @@ def _number(text: str) -> float:
     return float(text)
 
 
+def fix_comma_decimals(text: str) -> tuple[str, int]:
+    """Turn colour rows written as 0,5 into 0.5. Returns the new text and the row count."""
+    lines = text.splitlines(keepends=True)
+    fixed = 0
+    for i, line in enumerate(lines):
+        if _COMMA_DECIMALS.match(line):
+            lines[i] = line.replace(",", ".")
+            fixed += 1
+    return "".join(lines), fixed
+
+
 def _shorten(text: str) -> str:
     text = text.strip()
     return text if len(text) <= 50 else text[:47] + "..."
