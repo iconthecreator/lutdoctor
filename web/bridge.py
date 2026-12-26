@@ -6,7 +6,8 @@ from dataclasses import asdict
 from pathlib import Path
 
 from lutdoctor import Lut, LutError, Table3D, __version__, grid, save
-from lutdoctor.files import inspect
+from lutdoctor.checks import fix_channel_order
+from lutdoctor.files import _format_for, inspect
 
 STEPS = 96
 SKIN = [(0.27, 0.17, 0.13), (0.44, 0.29, 0.22), (0.62, 0.43, 0.33),
@@ -50,6 +51,9 @@ def report(path):
             {"name": name, "before": _bytes(colours),
              "after": _bytes(map(lut.apply, colours))}
             for name, colours in CHART.items()]
+        if any(i.code == "red-blue-swapped" for i in issues):
+            _, write = _format_for(path)
+            out["fixed"] = write(fix_channel_order(lut))
     return json.dumps(out)
 
 

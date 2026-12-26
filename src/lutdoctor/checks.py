@@ -10,7 +10,10 @@ Resolve, which are known to be good, stay (almost) free of warnings.
 
 from __future__ import annotations
 
-from .model import BLACK, WHITE, Issue, Lut
+from dataclasses import replace
+
+from .model import BLACK, WHITE, Issue, Lut, Table3D
+from .threedl import _swap_order
 
 CHANNELS = ("red", "green", "blue")
 JUMP = 0.05  # a step this big (of the LUT's whole range) can be visible...
@@ -216,6 +219,15 @@ def check_channel_order(lut: Lut) -> list[Issue]:
             "Red and blue look swapped: red in gives blue out. The file may have been "
             "written in the wrong order (.cube needs red changing fastest).")]
     return []
+
+
+def fix_channel_order(lut: Lut) -> Lut:
+    """A copy of the LUT with its rows put right, as if saved red-fastest."""
+    if not lut.table3d:
+        return lut
+    cube = lut.table3d
+    return replace(lut, table3d=Table3D(
+        cube.size, _swap_order(cube.rows, cube.size), cube.lo, cube.hi))
 
 
 CHECKS = [

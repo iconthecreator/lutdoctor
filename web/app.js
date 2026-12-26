@@ -30,7 +30,7 @@ worker.onmessage = ({ data }) => {
     const card = cards.get(data.id);
     cards.delete(data.id);
     if (!card) return;
-    if (data.type === "report") showReport(card, data.report);
+    if (data.type === "report") showReport(card, data.report, card.querySelector("h2").textContent);
     else showCrash(card, data.message);
   }
 };
@@ -139,7 +139,25 @@ function feedback(report) {
   return box;
 }
 
-function showReport(card, report) {
+function fixedCopy(name, text) {
+  const button = element("button", "", "Download a fixed copy (red and blue swapped back)");
+  const note = element("p", "kind",
+    "A few looks swap red and blue on purpose. If this one does, keep your original. " +
+    "Your original file is not changed.");
+  button.addEventListener("click", () => {
+    const url = URL.createObjectURL(new Blob([text], { type: "text/plain" }));
+    const download = element("a");
+    download.href = url;
+    download.download = name.replace(/(\.\w+)$/, "-fixed$1");
+    download.click();
+    URL.revokeObjectURL(url);
+  });
+  const box = element("div");
+  box.append(button, note);
+  return box;
+}
+
+function showReport(card, report, name) {
   setVerdict(card, report.status, VERDICT[report.status]);
   if (report.kind) card.append(element("p", "kind", `${report.kind} LUT`));
   if (report.issues.length) {
@@ -153,6 +171,7 @@ function showReport(card, report) {
     }
     card.append(list);
   }
+  if (report.fixed) card.append(fixedCopy(name, report.fixed));
   if (report.chart.length) card.append(chart(report.chart));
   card.append(feedback(report));
 }

@@ -42,3 +42,12 @@ def test_example_shows_a_fault(tmp_path):
     bridge.make_example(tmp_path / "a.cube")
     report = json.loads(bridge.report(tmp_path / "a.cube"))
     assert [i["code"] for i in report["issues"]] == ["red-blue-swapped"]
+
+
+def test_example_offers_a_fix_that_restores_the_look(tmp_path):
+    bridge.make_example(tmp_path / "a.cube")
+    report = json.loads(bridge.report(tmp_path / "a.cube"))
+    fixed = tmp_path / "fixed.cube"
+    fixed.write_text(report["fixed"])
+    assert json.loads(bridge.report(fixed))["issues"] == []
+    assert "fixed" not in json.loads(bridge.report(fixed))

@@ -1,12 +1,12 @@
 """Every problem lutdoctor can report, each with a LUT that has it."""
 
 import pytest
-from helpers import look, make_1d, make_3d, make_shaper_3d
+from helpers import biggest_gap, look, make_1d, make_3d, make_shaper_3d
 
 from lutdoctor import Lut, Table3D, check, save
-from lutdoctor.checks import run_checks
+from lutdoctor.checks import fix_channel_order, run_checks
 from lutdoctor.cube import format_cube, parse_cube
-from lutdoctor.threedl import parse_3dl
+from lutdoctor.threedl import _swap_order, parse_3dl
 
 GOOD = format_cube(make_3d(3))
 
@@ -122,6 +122,17 @@ def eight_bit(v):
 ])
 def test_suspicious_luts(level, code, lut):
     assert (level, code) in [(i.level, i.code) for i in run_checks(lut)]
+
+
+def test_fixing_channel_order_restores_the_original(tmp_path):
+    original = make_3d(17, look)
+    swapped = Lut(table3d=Table3D(17, _swap_order(original.table3d.rows, 17)))
+    save(swapped, tmp_path / "a.cube")
+    loaded = parse_cube((tmp_path / "a.cube").read_text())[0]
+    assert "red-blue-swapped" in codes(run_checks(loaded))
+    fixed = fix_channel_order(loaded)
+    assert biggest_gap(fixed.table3d.rows, original.table3d.rows) < 1e-5
+    assert "red-blue-swapped" not in codes(run_checks(fixed))
 
 
 def test_damaged_files(tmp_path):
