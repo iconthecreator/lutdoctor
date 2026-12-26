@@ -6,7 +6,7 @@ import random
 from dataclasses import dataclass, replace
 from pathlib import Path
 
-from .files import _format_for, load, write_text
+from .files import _format_for, check_target, load, write_text
 from .model import BLACK, WHITE, RGB, Lut, LutError, Table3D, grid
 
 MAX_SIZE = 129  # bigger files are huge and few apps open them
@@ -76,13 +76,7 @@ def convert(source: str | Path, target: str | Path, size: int | None = None,
     """Convert a LUT file. The source file is never changed."""
     source, target = Path(source), Path(target)
     parse, write = _format_for(target)
-    if target.exists():
-        if source.exists() and target.samefile(source):
-            raise LutError("The output is the same file as the input. Choose another "
-                           "name; lutdoctor never overwrites the original.")
-        if not force:  # say so now, before the slow part
-            raise LutError(f"{target} already exists. Choose another name, or add "
-                           "--force to replace it.")
+    check_target(source, target, force)  # say so now, before the slow part
     original = lut = load(source)
     notes: list[str] = []
 

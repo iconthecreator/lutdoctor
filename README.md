@@ -16,7 +16,8 @@ my-look.cube: BROKEN
 **[Open the LUT checker](https://iconthecreator.github.io/lutdoctor/)** and drop in a
 file. There is nothing to install, and your LUT never leaves your computer.
 
-To convert LUTs or check whole folders, install the command-line version below.
+To convert LUTs, fix commas or check whole folders, install the command-line version
+below.
 
 ## Install
 
@@ -76,6 +77,17 @@ lutdoctor convert from-resolve.cube plain.cube --bake
 After each conversion lutdoctor reads its own file back and tells you the largest
 colour difference from the original. Your original is never changed, and an existing
 file is only replaced if you add `--force`.
+
+## Repair a LUT
+
+Some tools write `0,5` instead of `0.5`, which most apps cannot read. Save a corrected copy:
+
+```bash
+lutdoctor fix broken.cube fixed.cube
+```
+
+If red and blue are swapped, drop the LUT on the
+[web page](https://iconthecreator.github.io/lutdoctor/) and download a fixed copy.
 
 ## Use it in scripts
 

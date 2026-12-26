@@ -55,8 +55,8 @@ to `MODULES` in `web/worker.js` too. A test reminds you.
 - Read and write another format, such as `.csp`, `.spi3d` or Hald images. Each format is
   one file with a `parse_` and a `format_` function, added to `FORMATS` in `files.py`.
 - `--style adobe|resolve`, to choose how a `.cube` file writes its input range.
-- A `fix` command for simple faults, such as commas used as decimal points or red and
-  blue swapped.
+- More repairs for the `fix` command, which only handles commas today. Swapping red and
+  blue back works on the web page but not yet on the command line.
 - Resize and convert on the web page, not only in the command line.
 - Messages in other languages.
 

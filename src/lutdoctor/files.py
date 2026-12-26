@@ -31,7 +31,10 @@ def _read_text(path: Path) -> str | None:
         return data.decode("utf-16", "replace")
     if b"\0" in data:
         return None
-    return data.decode("utf-8-sig", "replace")
+    try:
+        return data.decode("utf-8-sig")
+    except UnicodeDecodeError:  # accented titles from older Windows tools
+        return data.decode("cp1252", "replace")
 
 
 def read(path: str | Path) -> tuple[Lut | None, list[Issue]]:
@@ -82,6 +85,18 @@ def save(lut: Lut, path: str | Path, force: bool = False) -> None:
     write_text(write(lut), path, force)
 
 
+def check_target(source: Path, target: Path, force: bool) -> None:
+    """Refuse to replace the original, ever, or another file without force."""
+    if not target.exists():
+        return
+    if source.exists() and target.samefile(source):
+        raise LutError("The output is the same file as the input. Choose another "
+                       "name; lutdoctor never overwrites the original.")
+    if not force:
+        raise LutError(f"{target} already exists. Choose another name, or add "
+                       "--force to replace it.")
+
+
 def write_text(text: str, path: Path, force: bool) -> None:
     exists = LutError(
         f"{path} already exists. Choose another name, or add --force to replace it.")
@@ -109,15 +124,23 @@ def write_text(text: str, path: Path, force: bool) -> None:
         temp.unlink(missing_ok=True)
 
 
-def fix_commas(source: str | Path, target: str | Path, force: bool = False) -> int:
-    """Copy a .cube file, changing commas used as decimal points. Returns the row count."""
+def fix_commas(source: str | Path, target: str | Path,
+               force: bool = False) -> tuple[int, list[Issue]]:
+    """Copy a .cube file, changing commas used as decimal points.
+
+    Returns how many lines changed and any errors that are still there. If no line
+    needed changing, nothing is saved.
+    """
     source, target = Path(source), Path(target)
     for path in (source, target):
         if path.suffix.lower() != ".cube":
             raise LutError(f"{path.name}: fix only works on .cube files.")
+    check_target(source, target, force)
     text = _read_text(source)
     if text is None:
         raise LutError(f"{source.name} is not a text file, so it cannot be fixed.")
-    fixed_text, count = fix_comma_decimals(text)
-    write_text(fixed_text, target, force)
-    return count
+    fixed, count = fix_comma_decimals(text)
+    errors = [i for i in parse_cube(fixed)[1] if i.level == "error"]
+    if count:
+        write_text(fixed, target, force)
+    return count, errors

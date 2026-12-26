@@ -5,7 +5,7 @@ import json
 import pytest
 from helpers import make_3d
 
-from lutdoctor import save
+from lutdoctor import load, save
 from lutdoctor.cli import main
 
 
@@ -58,3 +58,56 @@ def test_fix_commas(tmp_path):
     assert main(["check", str(target)]) == 0
     assert main(["fix", str(source), str(target)]) == 2
     assert main(["fix", str(source), str(target), "--force"]) == 0
+
+
+ROWS = "0,1 0,5 0,9\n" * 8
+
+
+def fix(folder, text, *extra, encoding="utf-8"):
+    source, target = folder / "in.cube", folder / "out.cube"
+    source.write_bytes(text.encode(encoding))
+    return main(["fix", str(source), str(target), *extra]), target
+
+
+def test_fix_never_overwrites_the_original(tmp_path, capsys):
+    path = tmp_path / "a.cube"
+    path.write_text("LUT_3D_SIZE 2\n" + ROWS)
+    before = path.read_bytes()
+    assert main(["fix", str(path), str(path), "--force"]) == 2
+    assert "same file" in capsys.readouterr().err
+    assert path.read_bytes() == before
+
+
+def test_fix_saves_nothing_when_there_is_nothing_to_fix(tmp_path, capsys):
+    code, target = fix(tmp_path, "LUT_3D_SIZE 2\n" + ROWS.replace(",", "."))
+    assert code == 0 and not target.exists()
+    assert "nothing was saved" in capsys.readouterr().out
+
+
+def test_fix_lists_faults_that_remain(tmp_path, capsys):
+    code, target = fix(tmp_path, "LUT_3D_SIZE 3\n" + ROWS)
+    assert code == 1 and target.exists()
+    assert "should be 27 colour rows" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("header", [
+    "DOMAIN_MIN 0,0 0,0 0,0\nDOMAIN_MAX 1,5 1,5 1,5\n",
+    "LUT_3D_INPUT_RANGE 0,0 1,5\n"])
+def test_fix_includes_input_range_lines(tmp_path, header):
+    code, target = fix(tmp_path, "LUT_3D_SIZE 2\n" + header + ROWS)
+    assert code == 0
+    assert load(target).input_range == ((0.0,) * 3, (1.5,) * 3)
+
+
+def test_fix_rows_that_mix_in_whole_and_scientific_numbers(tmp_path):
+    code, target = fix(tmp_path, "LUT_3D_SIZE 2\n" + "1,2e-05 0 1\n" * 8)
+    assert code == 0
+    assert load(target).table3d.rows[0] == (1.2e-05, 0.0, 1.0)
+
+
+@pytest.mark.parametrize("encoding", ["utf-8", "cp1252", "utf-16"])
+def test_fix_keeps_accented_titles(tmp_path, encoding):
+    code, target = fix(
+        tmp_path, 'TITLE "\u00c9t\u00e9 1,5"\nLUT_3D_SIZE 2\n' + ROWS, encoding=encoding)
+    assert code == 0
+    assert target.read_text(encoding="utf-8").startswith('TITLE "\u00c9t\u00e9 1,5"')

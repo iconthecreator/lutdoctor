@@ -16,14 +16,14 @@ from __future__ import annotations
 import math
 import re
 
-from .model import BLACK, WHITE, RGB, Issue, Lut, Table1D, Table3D
+from .model import BLACK, WHITE, RGB, Issue, Lut, LutError, Table1D, Table3D
 
 MAX_1D, MAX_3D = 65536, 256  # the usual limits for .cube
 
 _SIZES = ("LUT_1D_SIZE", "LUT_3D_SIZE")
 _RANGES = ("LUT_1D_INPUT_RANGE", "LUT_3D_INPUT_RANGE")
 _DOMAINS = ("DOMAIN_MIN", "DOMAIN_MAX")
-_COMMA_DECIMALS = re.compile(r"^\s*-?\d+,\d+(\s+-?\d+,\d+){2}\s*$")
+_COMMA_NUMBER = re.compile(r"^[+-]?\d+(,\d+)?(e[+-]?\d+)?$", re.IGNORECASE)
 _WINDOWS_NAN = re.compile(r"^[+-]?(1\.#\w+|nan\(\w*\))$", re.IGNORECASE)
 
 
@@ -35,12 +35,30 @@ def _number(text: str) -> float:
     return float(text)
 
 
+def _has_comma_decimals(line: str) -> bool:
+    """Is this a colour row or input range line written with 0,5 for 0.5?
+
+    Whole numbers may be mixed in ("0,5 0 1"), but every value has to make sense.
+    """
+    if "," not in line:
+        return False
+    parts = line.split()
+    want = 3
+    if parts[0].upper() in _RANGES + _DOMAINS:
+        want = 2 if parts[0].upper() in _RANGES else 3
+        parts = parts[1:]
+    return len(parts) == want and all(map(_COMMA_NUMBER.match, parts))
+
+
 def fix_comma_decimals(text: str) -> tuple[str, int]:
-    """Turn colour rows written as 0,5 into 0.5. Returns the new text and the row count."""
+    """Turn 0,5 into 0.5 in colour rows and input range lines.
+
+    Returns the new text and how many lines changed.
+    """
     lines = text.splitlines(keepends=True)
     fixed = 0
     for i, line in enumerate(lines):
-        if _COMMA_DECIMALS.match(line):
+        if _has_comma_decimals(line):
             lines[i] = line.replace(",", ".")
             fixed += 1
     return "".join(lines), fixed
@@ -102,6 +120,13 @@ def parse_cube(text: str) -> tuple[Lut | None, list[Issue]]:
         parts = line.split()
         key = parts[0].upper()
 
+        if _has_comma_decimals(line):
+            repeats.add(
+                "comma-decimals",
+                f'"{_shorten(line)}" uses commas as decimal points. LUT files need '
+                "full stops (0.5, not 0,5).", number)
+            continue
+
         if key[0].isalpha() and key not in ("NAN", "INF", "INFINITY") and not (
             _WINDOWS_NAN.match(key)
         ):
@@ -156,16 +181,10 @@ def parse_cube(text: str) -> tuple[Lut | None, list[Issue]]:
         try:
             values = tuple(_number(p) for p in parts)
         except ValueError:
-            if _COMMA_DECIMALS.match(line):
-                message = (
-                    f'"{_shorten(line)}" uses commas as decimal points. LUT files '
-                    "need full stops (0.5, not 0,5).")
-                repeats.add("comma-decimals", message, number)
-            else:
-                repeats.add(
-                    "malformed-line",
-                    f'"{_shorten(line)}" is not a colour row. Each row should be '
-                    "three numbers separated by spaces.", number)
+            repeats.add(
+                "malformed-line",
+                f'"{_shorten(line)}" is not a colour row. Each row should be '
+                "three numbers separated by spaces.", number)
             continue
         if len(values) != 3:
             repeats.add(
@@ -289,7 +308,10 @@ def format_cube(lut: Lut) -> str:
         same = len(set(table.lo)) == 1 and len(set(table.hi)) == 1
         if both or (lut.range_style == "input_range" and same):
             if not same:
-                raise ValueError("a shaper + 3D .cube needs one range for all channels")
+                raise LutError(
+                    "This LUT has a 1D shaper, a 3D LUT and a different input range "
+                    "for each colour. A .cube file cannot store all three together. "
+                    "Try --bake.")
             out.append(
                 f"LUT_{name}_INPUT_RANGE {table.lo[0]:.10f} {table.hi[0]:.10f}")
         elif (table.lo, table.hi) != (BLACK, WHITE):

@@ -30,7 +30,8 @@ worker.onmessage = ({ data }) => {
     const card = cards.get(data.id);
     cards.delete(data.id);
     if (!card) return;
-    if (data.type === "report") showReport(card, data.report, card.querySelector("h2").textContent);
+    const name = card.querySelector("h2").textContent;
+    if (data.type === "report") showReport(card, data.report, name);
     else showCrash(card, data.message);
   }
 };
@@ -148,9 +149,10 @@ function fixedCopy(name, text) {
     const url = URL.createObjectURL(new Blob([text], { type: "text/plain" }));
     const download = element("a");
     download.href = url;
-    download.download = name.replace(/(\.\w+)$/, "-fixed$1");
+    download.download = name.replace(/\.\w+$/, "") + "-fixed.cube";
     download.click();
-    URL.revokeObjectURL(url);
+    // Not straight away: some browsers would cancel the download.
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
   });
   const box = element("div");
   box.append(button, note);

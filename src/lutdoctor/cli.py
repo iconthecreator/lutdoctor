@@ -52,7 +52,9 @@ def _parser() -> argparse.ArgumentParser:
     f = commands.add_parser(
         "fix", help="repair commas used as decimal points in a .cube file",
         description="Write a copy of a .cube file with 0,5 changed to 0.5 in colour "
-        "rows. Titles and comments are left alone. The input file is never changed.")
+        "rows and input range lines. Titles and comments are left alone. The input "
+        "file is never changed.",
+        epilog="The exit code is 1 if the LUT still has other faults.")
     f.add_argument("input", help="the .cube file to read")
     f.add_argument("output", help="the corrected .cube file to create")
     f.add_argument("--force", action="store_true",
@@ -127,9 +129,17 @@ def _convert(args: argparse.Namespace) -> int:
 
 
 def _fix(args: argparse.Namespace) -> int:
-    count = fix_commas(args.input, args.output, force=args.force)
-    print(f"Saved {args.output}: fixed {count} row{'' if count == 1 else 's'}.")
-    return OK
+    count, errors = fix_commas(args.input, args.output, force=args.force)
+    if count:
+        print(f"Saved {args.output}: fixed {count} line{'s' * (count != 1)}.")
+    else:
+        print(f"{args.input} has no commas used as decimal points, so nothing was "
+              "saved.")
+    if errors:
+        print("The LUT still has problems this command cannot fix:")
+        for i in errors:
+            print(f"  {f'line {i.line}: ' if i.line else ''}{i.message}")
+    return PROBLEMS if errors else OK
 
 
 def main(argv: list[str] | None = None) -> int:
