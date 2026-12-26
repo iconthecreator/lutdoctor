@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>lutdoctor: find out what is wrong with a LUT</title>
+<meta name="description" content="Drop in a .cube or .3dl LUT and see what is wrong with it in plain words. Free, and your LUT stays on your computer.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%23262626'/%3E%3Cpath d='M3 6V3h3M10 3h3v3M13 10v3h-3M6 13H3v-3' stroke='%23eee' stroke-width='1.5' fill='none'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="web/style.css">
+</head>
+<body>
+<main>
+  <h1>Is this LUT broken?</h1>
+  <p class="lead">Drop it in. You get the answer in plain words, and you see what the
+  LUT does to colour.</p>
+
+  <label id="drop" for="picker">
+    <strong>Drop LUTs here</strong>
+    <span>or click to choose .cube or .3dl files</span>
+    <input id="picker" type="file" accept=".cube,.3dl" multiple>
+  </label>
+  <div class="under">
+    <p id="engine" role="status">Getting the checker ready (about 6 MB, first visit only)…</p>
+    <button id="example" type="button">No LUT handy? Try a faulty one</button>
+  </div>
+  <p class="private">Your LUTs are checked inside your browser. They are never uploaded.</p>
+
+  <section id="results" aria-live="polite" aria-label="Results"></section>
+</main>
+<footer class="page">
+  <p>lutdoctor is free and open source.
+  <a href="https://github.com/iconthecreator/lutdoctor">Code and command-line version</a>
+  <a href="https://github.com/iconthecreator/lutdoctor/blob/main/CONTRIBUTING.md">Help build it</a></p>
+</footer>
+<noscript>This page needs JavaScript to check your LUT.</noscript>
+<script type="module" src="web/app.js"></script>
+</body>
+</html>

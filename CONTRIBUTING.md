@@ -29,7 +29,17 @@ All tests should pass before you start.
 | `src/lutdoctor/convert.py` | resizing and converting |
 | `src/lutdoctor/model.py` | the LUT itself and colour lookups |
 | `src/lutdoctor/cli.py` | the command you type |
+| `index.html`, `web/` | the web page, which runs the same Python code in the browser |
 | `tests/` | one test file for each area |
+
+## Try the web page
+
+```bash
+python -m http.server 8000
+```
+
+Then open <http://localhost:8000>. If you add a new file to `src/lutdoctor`, add its name
+to `MODULES` in `web/worker.js` too. A test reminds you.
 
 ## Add a check (a good first change)
 
@@ -47,6 +57,7 @@ All tests should pass before you start.
 - `--style adobe|resolve`, to choose how a `.cube` file writes its input range.
 - A `fix` command for simple faults, such as commas used as decimal points or red and
   blue swapped.
+- Resize and convert on the web page, not only in the command line.
 - Messages in other languages.
 
 ## Rules

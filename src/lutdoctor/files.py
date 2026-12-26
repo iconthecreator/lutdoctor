@@ -52,13 +52,18 @@ def read(path: str | Path) -> tuple[Lut | None, list[Issue]]:
     return parse(text)
 
 
-def check(path: str | Path) -> list[Issue]:
-    """Run every check on a file. An empty list means no problems at all."""
+def inspect(path: str | Path) -> tuple[Lut | None, list[Issue]]:
+    """Read a file and run every check. Returns the LUT and all issues."""
     lut, issues = read(path)
     if lut is not None:
         issues = issues + run_checks(lut)
     order = {"error": 0, "warning": 1, "info": 2}
-    return sorted(issues, key=lambda i: order[i.level])
+    return lut, sorted(issues, key=lambda i: order[i.level])
+
+
+def check(path: str | Path) -> list[Issue]:
+    """Run every check on a file. An empty list means no problems at all."""
+    return inspect(path)[1]
 
 
 def load(path: str | Path) -> Lut:

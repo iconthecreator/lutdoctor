@@ -11,6 +11,13 @@ my-look.cube: BROKEN
          The file may have been cut short while saving or downloading.
 ```
 
+## Use it in your browser
+
+**[Open the LUT checker](https://iconthecreator.github.io/lutdoctor/)** and drop in a
+file. There is nothing to install, and your LUT never leaves your computer.
+
+To convert LUTs or check whole folders, install the command-line version below.
+
 ## Install
 
 You need [Python](https://www.python.org/downloads/) 3.10 or newer. Nothing else is
@@ -114,7 +121,8 @@ lutdoctor is deliberately small. For more, see
 
 ## Help out
 
-Found a LUT that gives a confusing answer? Please open an issue. New to open source?
+Found a LUT that gives a confusing answer, or want to tell us how one loaded in your
+app? [Open an issue](https://github.com/iconthecreator/lutdoctor/issues/new/choose). New to open source?
 [CONTRIBUTING.md](CONTRIBUTING.md) walks you through a first change step by step.
 
 [MIT licence](LICENSE).

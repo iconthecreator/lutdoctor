@@ -1,0 +1,23 @@
+name: A result is wrong or confusing
+description: lutdoctor missed a problem, complained about a good LUT, or was hard to understand.
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What did it say, and what did you expect?
+    validations:
+      required: true
+  - type: input
+    id: source
+    attributes:
+      label: Which app or camera made the LUT?
+  - type: textarea
+    id: header
+    attributes:
+      label: The first 15 lines of the LUT, if you can share them
+      description: Please do not upload LUTs you bought. Their licence usually forbids it.
+      render: text
+  - type: input
+    id: details
+    attributes:
+      label: Details (filled in by the web page)

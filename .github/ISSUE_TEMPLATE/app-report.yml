@@ -1,0 +1,28 @@
+name: How a LUT loaded in my app
+description: Tell us what worked or did not work in Resolve, Premiere, a camera or anything else.
+body:
+  - type: input
+    id: app
+    attributes:
+      label: App or camera, and its version
+      placeholder: DaVinci Resolve 21.1 on Mac
+    validations:
+      required: true
+  - type: dropdown
+    id: outcome
+    attributes:
+      label: What happened?
+      options:
+        - It loaded and looked right
+        - It loaded but looked wrong
+        - It did not load
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything else? Did you convert it with lutdoctor first?
+  - type: input
+    id: details
+    attributes:
+      label: Details (filled in by the web page)

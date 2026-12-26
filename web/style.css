@@ -1,0 +1,135 @@
+/* Every grey here is neutral (equal red, green and blue), like a grading suite,
+   so the page does not change how the LUT previews look. */
+:root {
+  color-scheme: dark;
+  --room: #262626;
+  --panel: #313131;
+  --line: #4a4a4a;
+  --text: #ececec;
+  --quiet: #b4b4b4;
+  --fault: #ff8f80;
+  --check: #f2c464;
+  --good: #8ed69b;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: clamp(2rem, 7vw, 5rem) clamp(1rem, 5vw, 3rem) 2rem;
+  background: var(--room);
+  color: var(--text);
+  font: 1.0625rem/1.55 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+main, .page { max-width: 46rem; margin-inline: auto; }
+h1 {
+  margin: 0;
+  font-size: clamp(2.2rem, 7vw, 3.6rem);
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  font-weight: 700;
+  text-wrap: balance;
+}
+.lead { margin: 1rem 0 2rem; max-width: 34rem; color: var(--quiet); font-size: 1.2rem; }
+a { color: var(--text); text-underline-offset: 0.2em; }
+:focus-visible, #drop:focus-within { outline: 2px solid var(--text); outline-offset: 4px; }
+
+/* The drop area is framed like a camera viewfinder. */
+#drop {
+  --c: var(--quiet);
+  --l: 2rem;
+  --w: 3px;
+  display: grid;
+  place-content: center;
+  gap: 0.25rem;
+  min-height: 15rem;
+  padding: 2rem;
+  text-align: center;
+  cursor: pointer;
+  background:
+    linear-gradient(var(--c) 0 0) 0 0 / var(--l) var(--w),
+    linear-gradient(var(--c) 0 0) 0 0 / var(--w) var(--l),
+    linear-gradient(var(--c) 0 0) 100% 0 / var(--l) var(--w),
+    linear-gradient(var(--c) 0 0) 100% 0 / var(--w) var(--l),
+    linear-gradient(var(--c) 0 0) 0 100% / var(--l) var(--w),
+    linear-gradient(var(--c) 0 0) 0 100% / var(--w) var(--l),
+    linear-gradient(var(--c) 0 0) 100% 100% / var(--l) var(--w),
+    linear-gradient(var(--c) 0 0) 100% 100% / var(--w) var(--l),
+    var(--panel);
+  background-repeat: no-repeat;
+}
+#drop:hover, #drop.over { --c: var(--text); }
+#drop.over { --l: 50%; }
+#drop strong { font-size: 1.5rem; }
+#drop span { color: var(--quiet); }
+#picker { position: absolute; width: 1px; height: 1px; opacity: 0; }
+
+.under {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem 1.5rem;
+  margin-top: 1rem;
+}
+.under p, .private { margin: 0; color: var(--quiet); font-size: 0.95rem; }
+button {
+  padding: 0.5rem 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+button:hover { background: var(--panel); }
+
+#results { display: grid; gap: 1.5rem; margin-top: 2.5rem; }
+.card { --status: var(--quiet); min-width: 0; padding: 1.5rem; background: var(--panel); }
+.card[data-status="ok"] { --status: var(--good); }
+.card[data-status="warnings"] { --status: var(--check); }
+.card[data-status="broken"] { --status: var(--fault); }
+.card h2 { margin: 0; font-size: 1rem; font-weight: 500; color: var(--quiet); overflow-wrap: anywhere; }
+.verdict { margin: 0.1rem 0 0; font-size: 1.6rem; line-height: 1.2; font-weight: 650; color: var(--status); }
+.kind { margin: 0.25rem 0 0; color: var(--quiet); font-size: 0.95rem; }
+.card ul { margin: 1.25rem 0 0; padding: 0; list-style: none; }
+.card li {
+  display: grid;
+  grid-template-columns: 3.75rem minmax(0, 1fr);
+  gap: 0.75rem;
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.card li b { color: var(--quiet); }
+.card li.error b { color: var(--fault); }
+.card li.warning b { color: var(--check); }
+
+figure { margin: 1.25rem 0 0; }
+.row {
+  display: grid;
+  grid-template-columns: 8rem minmax(0, 1fr);
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.6rem;
+  font-size: 0.95rem;
+}
+.strips canvas { display: block; width: 100%; height: 1.5rem; image-rendering: pixelated; }
+figcaption { color: var(--quiet); font-size: 0.9rem; }
+.card footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+  font-size: 0.95rem;
+}
+.card footer span { color: var(--quiet); }
+
+.page { margin-top: 4rem; color: var(--quiet); font-size: 0.95rem; }
+.page a { margin-left: 1rem; white-space: nowrap; }
+@media (max-width: 34rem) {
+  .row { grid-template-columns: 1fr; gap: 0.2rem; }
+  .card { padding: 1.1rem; }
+  .page a { display: block; margin: 0.4rem 0 0; }
+}
