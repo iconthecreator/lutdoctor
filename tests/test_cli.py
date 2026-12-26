@@ -42,3 +42,19 @@ def test_convert(folder, capsys):
     assert main(["convert", source, target]) == 2
     assert "--force" in capsys.readouterr().err
     assert main(["convert", source, target, "--force"]) == 0
+
+
+def test_fix_commas(tmp_path):
+    source, target = tmp_path / "broken.cube", tmp_path / "fixed.cube"
+    original = ('TITLE "a,b 1,5 2,5"\n# 0,1 0,2 0,3\nLUT_3D_SIZE 2\n'
+                + "".join(f"0,{i} 0,5 1,0\n" for i in range(8)))
+    source.write_text(original)
+    assert main(["check", str(source)]) == 1
+    assert main(["fix", str(source), str(target)]) == 0
+    assert source.read_text() == original
+    fixed = target.read_text().splitlines()
+    assert fixed[0] == 'TITLE "a,b 1,5 2,5"' and fixed[1] == "# 0,1 0,2 0,3"
+    assert fixed[3] == "0.0 0.5 1.0"
+    assert main(["check", str(target)]) == 0
+    assert main(["fix", str(source), str(target)]) == 2
+    assert main(["fix", str(source), str(target), "--force"]) == 0
