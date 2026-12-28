@@ -5,7 +5,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-from .checks import run_checks
+from .checks import check_channel_order, fix_channel_order, run_checks
 from .cube import fix_comma_decimals, format_cube, parse_cube
 from .model import Issue, Lut, LutError
 from .threedl import format_3dl, parse_3dl
@@ -122,6 +122,24 @@ def write_text(text: str, path: Path, force: bool) -> None:
         raise LutError(f"Could not write {path}: {e.strerror or e}.") from None
     finally:
         temp.unlink(missing_ok=True)
+
+
+def swap_red_blue(source: str | Path, target: str | Path,
+                  force: bool = False) -> bool:
+    """Save a copy of a 3D LUT with red and blue swapped back.
+
+    Returns whether the LUT looked swapped in the first place. It is saved either way.
+    """
+    source, target = Path(source), Path(target)
+    _format_for(target)
+    check_target(source, target, force)
+    lut = load(source)
+    if not lut.table3d:
+        raise LutError(f"{source.name} has no 3D table, and a 1D LUT has no red/blue "
+                       "order to swap.")
+    looked_swapped = bool(check_channel_order(lut))
+    save(fix_channel_order(lut), target, force)
+    return looked_swapped
 
 
 def fix_commas(source: str | Path, target: str | Path,

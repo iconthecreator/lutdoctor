@@ -86,8 +86,15 @@ Some tools write `0,5` instead of `0.5`, which most apps cannot read. Save a cor
 lutdoctor fix broken.cube fixed.cube
 ```
 
-If red and blue are swapped, drop the LUT on the
-[web page](https://iconthecreator.github.io/lutdoctor/) and download a fixed copy.
+If `check` says red and blue are swapped, save a copy with them swapped back:
+
+```bash
+lutdoctor fix swapped.cube fixed.cube --swap-red-blue
+```
+
+It only happens when you ask, because a few looks swap red and blue on purpose. It warns
+if the LUT did not look swapped, and 1D LUTs are refused (they have no order to swap).
+The [web page](https://iconthecreator.github.io/lutdoctor/) does the same.
 
 ## Use it in scripts
 
