@@ -90,6 +90,7 @@ button:hover { background: var(--panel); }
 .card[data-status="broken"] { --status: var(--fault); }
 .card h2 { margin: 0; font-size: 1rem; font-weight: 500; color: var(--quiet); overflow-wrap: anywhere; }
 .verdict { margin: 0.1rem 0 0; font-size: 1.6rem; line-height: 1.2; font-weight: 650; color: var(--status); }
+.description { margin: 0.5rem 0 0; }
 .kind { margin: 0.25rem 0 0; color: var(--quiet); font-size: 0.95rem; }
 .card ul { margin: 1.25rem 0 0; padding: 0; list-style: none; }
 .card li {

@@ -44,6 +44,9 @@ Check a whole folder of LUTs, including the folders inside it:
 lutdoctor check "My LUT Pack"
 ```
 
+Add `--problems-only` to show only files with warnings or errors in text or JSON
+(`--json`). The text summary still counts every file.
+
 It reports three kinds of message:
 
 | | Meaning | Examples |
