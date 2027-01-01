@@ -3,10 +3,11 @@
 import json
 
 import pytest
-from helpers import make_3d, make_shaper_3d
+from helpers import biggest_gap, look, make_1d, make_3d, make_shaper_3d
 
-from lutdoctor import load, save
+from lutdoctor import Lut, Table3D, load, save
 from lutdoctor.cli import main
+from lutdoctor.threedl import _swap_order
 
 
 @pytest.fixture
@@ -139,3 +140,29 @@ def test_fix_keeps_accented_titles(tmp_path, encoding):
         tmp_path, 'TITLE "\u00c9t\u00e9 1,5"\nLUT_3D_SIZE 2\n' + ROWS, encoding=encoding)
     assert code == 0
     assert target.read_text(encoding="utf-8").startswith('TITLE "\u00c9t\u00e9 1,5"')
+
+
+def test_fix_swap_red_blue(tmp_path, capsys):
+    original = make_3d(17, look)
+    source, target = tmp_path / "swapped.cube", tmp_path / "fixed.cube"
+    save(Lut(table3d=Table3D(17, _swap_order(original.table3d.rows, 17))), source)
+    before = source.read_text()
+    assert main(["fix", str(source), str(target), "--swap-red-blue"]) == 0
+    assert "WARNING" not in capsys.readouterr().out
+    assert biggest_gap(load(target).table3d.rows, original.table3d.rows) < 1e-5
+    assert source.read_text() == before
+    assert main(["fix", str(source), str(target), "--swap-red-blue"]) == 2
+    assert "--force" in capsys.readouterr().err
+    assert main(["fix", str(source), str(target), "--swap-red-blue", "--force"]) == 0
+
+
+def test_fix_swap_red_blue_warns_when_not_swapped_and_refuses_1d(tmp_path, capsys):
+    good, target = tmp_path / "good.cube", tmp_path / "out.cube"
+    save(make_3d(17, look), good)
+    assert main(["fix", str(good), str(target), "--swap-red-blue"]) == 0
+    assert "did not look swapped" in capsys.readouterr().out
+    save(make_1d(), tmp_path / "curve.cube")
+    assert main(["fix", str(tmp_path / "curve.cube"), str(tmp_path / "x.cube"),
+                 "--swap-red-blue"]) == 2
+    assert "1D" in capsys.readouterr().err
+    assert not (tmp_path / "x.cube").exists()

@@ -11,7 +11,7 @@ from pathlib import Path
 
 from . import __version__
 from .convert import convert
-from .files import FORMATS, check, fix_commas
+from .files import FORMATS, check, fix_commas, swap_red_blue
 from .model import LutError
 
 OK, PROBLEMS, COULD_NOT_RUN = 0, 1, 2
@@ -60,6 +60,10 @@ def _parser() -> argparse.ArgumentParser:
         epilog="The exit code is 1 if the LUT still has other faults.")
     f.add_argument("input", help="the .cube file to read")
     f.add_argument("output", help="the corrected .cube file to create")
+    f.add_argument("--swap-red-blue", action="store_true",
+                   help="instead, swap red and blue back in a 3D LUT (.cube or .3dl); "
+                   "only use it when they really are swapped, as a few looks swap "
+                   "them on purpose")
     f.add_argument("--force", action="store_true",
                    help="replace the output file if it already exists")
     return parser
@@ -138,7 +142,17 @@ def _convert(args: argparse.Namespace) -> int:
     return OK
 
 
+def _swap_red_blue(args: argparse.Namespace) -> int:
+    if not swap_red_blue(args.input, args.output, force=args.force):
+        print("WARNING: this LUT did not look swapped, so the copy may now be wrong. "
+              "Keep your original.")
+    print(f"Saved {args.output} with red and blue swapped.")
+    return OK
+
+
 def _fix(args: argparse.Namespace) -> int:
+    if args.swap_red_blue:
+        return _swap_red_blue(args)
     count, errors = fix_commas(args.input, args.output, force=args.force)
     if count:
         print(f"Saved {args.output}: fixed {count} line{'s' * (count != 1)}.")
