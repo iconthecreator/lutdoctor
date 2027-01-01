@@ -33,11 +33,58 @@ def test_report_on_a_good_lut(tmp_path):
         assert all(0 <= v <= 255 for c in row["after"] for v in c)
 
 
+def preview(tmp_path, transform):
+    path = tmp_path / "sample.cube"
+    save(make_3d(17, transform), path)
+    return json.loads(bridge.report(path))["description"]
+
+
+def test_unchanged_preview(tmp_path):
+    assert preview(tmp_path, lambda c: c) == "The preview colours stay the same."
+
+
+def test_tiny_shift_is_not_exactly_unchanged(tmp_path):
+    text = preview(tmp_path, lambda c: tuple(v * 0.99 for v in c))
+    assert "barely change" in text
+
+
+def test_warm_preview(tmp_path):
+    text = preview(tmp_path, lambda c: (c[0], c[1], 0.8 * c[2]))
+    assert "skin samples look warmer" in text.lower()
+    assert "White looks warmer." in text
+    assert "Black stays black." in text
+
+
+def test_dimming_is_not_a_change_of_hue(tmp_path):
+    text = preview(tmp_path, lambda c: tuple(v * 0.5 for v in c))
+    assert "skin samples look darker" in text.lower()
+    assert "cooler" not in text
+
+
+def test_swapped_preview(tmp_path):
+    text = preview(tmp_path, lambda c: c[::-1])
+    assert "Red looks blue and blue looks red." in text
+    assert "skin samples look cooler" in text.lower()
+
+
+def test_nearly_black_is_not_a_visible_swap(tmp_path):
+    text = preview(tmp_path, lambda c: tuple(v / 255 for v in c[::-1]))
+    assert "White looks black." in text
+    assert "looks blue" not in text
+
+
+def test_change_away_from_skin_black_and_white(tmp_path):
+    text = preview(tmp_path, lambda c: (0, 1, 0) if c == (0, 0, 1) else c)
+    assert "strong colours" in text.lower()
+    assert "stay the same" not in text
+
+
 @pytest.mark.parametrize("name", ["broken.cube", "photo.png"])
 def test_report_on_a_bad_file(tmp_path, name):
     (tmp_path / name).write_text("LUT_3D_SIZE 2\n0 0 0\n")
     report = json.loads(bridge.report(tmp_path / name))
     assert report["status"] == "broken" and report["issues"] and not report["chart"]
+    assert "description" not in report
 
 
 def test_example_shows_a_fault(tmp_path):
