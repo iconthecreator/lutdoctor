@@ -3,7 +3,7 @@
 import json
 
 import pytest
-from helpers import make_3d
+from helpers import make_3d, make_shaper_3d
 
 from lutdoctor import load, save
 from lutdoctor.cli import main
@@ -17,13 +17,14 @@ def folder(tmp_path):
     return tmp_path
 
 
+@pytest.mark.parametrize("options", [[], ["--problems-only"]])
 @pytest.mark.parametrize("args, code", [
     (["good.cube"], 0), (["small.cube"], 0), (["small.cube", "--strict"], 1),
     (["broken.cube"], 1), (["good.cube", "broken.cube"], 1),
     (["missing.cube"], 2), (["photo.png"], 2)])
-def test_check_exit_codes(folder, monkeypatch, args, code, capsys):
+def test_check_exit_codes(folder, monkeypatch, args, code, options, capsys):
     monkeypatch.chdir(folder)
-    assert main(["check", *args]) == code
+    assert main(["check", *args, *options]) == code
 
 
 def test_check_folder_as_json(folder, capsys):
@@ -33,6 +34,33 @@ def test_check_folder_as_json(folder, capsys):
     issue = results[0]["issues"][0]
     assert set(issue) == {"level", "code", "message", "line"}
     assert issue["code"] == "wrong-row-count"
+
+
+def test_problems_only_keeps_details_and_totals(folder, capsys):
+    assert main(["check", str(folder), "--problems-only"]) == 1
+    text = capsys.readouterr().out
+    assert "good.cube" not in text
+    assert "broken.cube: BROKEN\n  error:" in text
+    assert "small.cube: WORKS, BUT CHECK THIS\n  warning:" in text
+    assert "3 files: 1 ok, 1 with warnings, 1 broken." in text
+
+
+def test_problems_only_json_keeps_full_entries(folder, capsys):
+    args = ["check", str(folder), "--json"]
+    assert main(args) == 1
+    results = json.loads(capsys.readouterr().out)
+    assert main([*args, "--problems-only"]) == 1
+    assert json.loads(capsys.readouterr().out) == [r for r in results if r["status"] != "ok"]
+
+
+def test_problems_only_with_no_problems(tmp_path, capsys):
+    save(make_3d(), tmp_path / "good.cube")
+    save(make_shaper_3d(), tmp_path / "info.cube")
+    args = ["check", str(tmp_path), "--problems-only"]
+    assert main(args) == 0
+    assert capsys.readouterr().out.strip() == "2 files: 2 ok, 0 with warnings, 0 broken."
+    assert main([*args, "--json"]) == 0
+    assert json.loads(capsys.readouterr().out) == []
 
 
 def test_convert(folder, capsys):
