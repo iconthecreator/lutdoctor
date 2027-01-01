@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from collections import Counter
 from dataclasses import asdict
 from pathlib import Path
 
@@ -33,6 +34,8 @@ def _parser() -> argparse.ArgumentParser:
     c.add_argument("paths", nargs="+", metavar="FILE",
                    help="LUT files, or folders to search for them")
     c.add_argument("--json", action="store_true", help="print results as JSON")
+    c.add_argument("--problems-only", action="store_true",
+                   help="show only files with warnings or errors")
     c.add_argument("--strict", action="store_true",
                    help="treat warnings as failures too")
 
@@ -79,6 +82,7 @@ def _find_files(paths: list[str]) -> list[Path]:
 
 def _check(args: argparse.Namespace) -> int:
     results = []
+    counts = Counter()
     unreadable = False
     for path in _find_files(args.paths):
         try:
@@ -90,25 +94,31 @@ def _check(args: argparse.Namespace) -> int:
         levels = {i.level for i in issues}
         status = ("broken" if "error" in levels
                   else "warnings" if "warning" in levels else "ok")
-        results.append({"file": str(path), "status": status,
-                        "issues": [asdict(i) for i in issues]})
-        if not args.json:
+        counts[status] += 1
+        if args.problems_only and status == "ok":
+            continue
+        if args.json:
+            results.append({"file": str(path), "status": status,
+                            "issues": [asdict(i) for i in issues]})
+        else:
             heading = {"broken": "BROKEN", "warnings": "WORKS, BUT CHECK THIS",
                        "ok": "OK"}[status]
             print(f"{path}: {heading}")
             for i in issues:
                 where = f"line {i.line}: " if i.line else ""
                 print(f"  {i.level}: {where}{i.message}")
+    total = counts.total()
     if args.json:
         print(json.dumps(results, indent=2))
-    elif len(results) > 1:
-        count = [r["status"] for r in results].count
-        print(f"\n{len(results)} files: {count('ok')} ok, {count('warnings')} with "
-              f"warnings, {count('broken')} broken.")
+    elif total > 1:
+        if not args.problems_only or counts["ok"] < total:
+            print()
+        print(f"{total} files: {counts['ok']} ok, {counts['warnings']} with "
+              f"warnings, {counts['broken']} broken.")
     if unreadable:
         return COULD_NOT_RUN
     bad = ("broken", "warnings") if args.strict else ("broken",)
-    return PROBLEMS if any(r["status"] in bad for r in results) else OK
+    return PROBLEMS if any(counts[status] for status in bad) else OK
 
 
 def _convert(args: argparse.Namespace) -> int:
