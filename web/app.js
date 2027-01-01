@@ -52,15 +52,27 @@ function link(text, href) {
   return node;
 }
 
-function setVerdict(card, status, text) {
+function summary(text, description) {
+  const box = element("div", "summary");
+  box.append(element("p", "verdict", text));
+  if (description) box.append(element("p", "description", description));
+  return box;
+}
+
+function setVerdict(card, status, text, description) {
   card.dataset.status = status;
-  card.querySelector(".verdict").textContent = text;
+  // One update, so a screen reader announces the verdict and preview together.
+  card.querySelector(".summary").replaceWith(summary(text, description));
 }
 
 function addCard(name) {
   const card = element("article", "card");
+  // Keep the feedback links from talking over the result.
+  card.setAttribute("aria-live", "off");
   const head = element("header");
-  head.append(element("h2", "", name), element("p", "verdict", "Checking…"));
+  head.setAttribute("aria-live", "polite");
+  head.setAttribute("aria-atomic", "true");
+  head.append(element("h2", "", name), summary("Checking…"));
   card.append(head);
   card.dataset.status = "busy";
   results.prepend(card);
@@ -160,7 +172,7 @@ function fixedCopy(name, text) {
 }
 
 function showReport(card, report, name) {
-  setVerdict(card, report.status, VERDICT[report.status]);
+  setVerdict(card, report.status, VERDICT[report.status], report.description);
   if (report.kind) card.append(element("p", "kind", `${report.kind} LUT`));
   if (report.issues.length) {
     const list = element("ul");
